@@ -36,6 +36,16 @@ const CA = (r, l, c, p, pos, rot, ink) => mk(new THREE.CapsuleGeometry(r, l, 6, 
 const TO = (r, t, c, p, pos, rot, arc, ink) => mk(new THREE.TorusGeometry(r, t, 8, 20, arc || Math.PI * 2), c, p, pos, rot || [0, 0, 0], 1, ink);
 // 얼굴: 눈 2 + 하이라이트 + 입 + 볼 (z = 앞면 위치)
 function face(p, y, z, s = 1, o = {}) {
+  if (o.dot) { // 말랑 스타일: 작은 점 눈 + 큰 볼터치 + 작은 ω 입
+    const ex = 0.24 * s * (o.wide || 1);
+    for (const sx of [-1, 1]) {
+      S(0.065 * s, o.eye || '#1d2633', p, [ex * sx, y, z], [0.8, 1.2, 0.5], false);
+      S(0.018 * s, '#ffffff', p, [ex * sx + 0.02 * s, y + 0.03 * s, z + 0.03 * s], 1, false);
+      S(0.12 * s, o.cheek || '#ffa3b5', p, [(ex + 0.17 * s) * sx, y - 0.12 * s, z - 0.04 * s], [1.3, 0.62, 0.3], false);
+      if (o.mouth !== false) TO(0.035 * s, 0.013 * s, '#1d2633', p, [0.035 * s * sx, y - 0.13 * s, z + 0.01], [0, 0, Math.PI], Math.PI, false);
+    }
+    return;
+  }
   const ex = 0.32 * s * (o.wide || 1);
   for (const sx of [-1, 1]) {
     S(0.11 * s, o.eye || DARK, p, [ex * sx, y, z], [0.85, 1.15, 0.5], false);
@@ -79,10 +89,12 @@ function inflate(g, w) {
 const CREAM = '#fff6e8';
 // 1. 말랑 친구들 — 동글동글 동물 친구
 function animalBase(p, body, o = {}) {
-  S(1, body, p, [0, 0.95, 0], [1.05, o.tall || 0.92, 0.95]);
-  S(0.32, body, p, [-0.55, 0.15, 0.25], [1, 0.7, 1.2]); S(0.32, body, p, [0.55, 0.15, 0.25], [1, 0.7, 1.2]);
-  if (o.belly) S(0.62, o.belly, p, [0, 0.75, 0.48], [1, 0.95, 0.5], false);
-  face(p, 1.1, 0.9, 1, o.face || {});
+  // 찹쌀떡처럼 낮고 넓은 몸 + 짧은 팔다리
+  S(1, body, p, [0, 0.88, 0], [1.12, o.tall || 0.84, 0.98]);
+  S(0.26, body, p, [-0.45, 0.12, 0.3], [1, 0.62, 1.15]); S(0.26, body, p, [0.45, 0.12, 0.3], [1, 0.62, 1.15]);
+  S(0.2, body, p, [-0.95, 0.75, 0.35], [0.9, 1.1, 0.9]); S(0.2, body, p, [0.95, 0.75, 0.35], [0.9, 1.1, 0.9]);
+  if (o.belly) S(0.62, o.belly, p, [0, 0.68, 0.5], [1, 0.9, 0.5], false);
+  face(p, 1.02, 0.93, 1, Object.assign({ dot: true }, o.face || {}));
 }
 const MALLANG = [
   { id: 'ddeoknyang', name: '떡냥', rar: 0, desc: '쫀득한 찹쌀떡 고양이', build(p) {
@@ -107,7 +119,7 @@ const MALLANG = [
   } },
   { id: 'gureumyang', name: '구름양', rar: 1, desc: '비 오는 날엔 조금 무거워짐', build(p) {
     for (const [x, y, z] of [[0, 1.5, 0], [-0.7, 1.1, 0], [0.7, 1.1, 0], [-0.5, 0.5, 0.2], [0.5, 0.5, 0.2], [0, 0.6, -0.5], [-0.4, 1.7, -0.2], [0.4, 1.7, -0.2], [0, 1.0, -0.7]]) S(0.6, '#f4f7ff', p, [x, y, z]);
-    S(0.55, '#5b4b5f', p, [0, 1.0, 0.55], [1, 1.05, 0.6]); face(p, 1.08, 0.88, 0.8, { eye: '#ffffff', cheek: '#ff9aa2' });
+    S(0.55, '#5b4b5f', p, [0, 1.0, 0.55], [1, 1.05, 0.6]); face(p, 1.08, 0.88, 0.8, { dot: true, eye: '#ffffff' });
     CA(0.12, 0.3, '#5b4b5f', p, [-0.55, 1.2, 0.45], [0, 0, 1.2]); CA(0.12, 0.3, '#5b4b5f', p, [0.55, 1.2, 0.45], [0, 0, -1.2]);
   } },
   { id: 'jellybear', name: '무지개 젤리곰', rar: 2, desc: '전설의 말랑함. 빛을 받으면 반짝', build(p) {
@@ -116,7 +128,7 @@ const MALLANG = [
     cols.forEach((c, i) => TO(1.02 - Math.abs(i - 2) * 0.08, 0.06, c, p, [0, 0.55 + i * 0.2, 0], [Math.PI / 2, 0, 0], 0, false));
     S(0.3, '#ff8fb3', p, [-0.7, 1.75, 0]); S(0.3, '#ff8fb3', p, [0.7, 1.75, 0]);
     S(0.32, '#ff8fb3', p, [-0.55, 0.15, 0.25], [1, 0.7, 1.2]); S(0.32, '#ff8fb3', p, [0.55, 0.15, 0.25], [1, 0.7, 1.2]);
-    face(p, 1.1, 0.9); CO(0.18, 0.3, '#ffd34d', p, [0, 2.05, 0]);
+    face(p, 1.1, 0.9, 1, { dot: true }); CO(0.18, 0.3, '#ffd34d', p, [0, 2.05, 0]);
   } },
 ];
 // 2. 블록 친구들 — 네모 블록 인형
