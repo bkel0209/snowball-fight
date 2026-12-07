@@ -123,39 +123,96 @@ function tryInit() {
   const colOf = (p) => (p.tm >= 0 ? TEAM_COLORS[p.tm] : COLORS[p.c]);
   const shieldGeo = new THREE.SphereGeometry(1.35, 16, 12);
   const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = lam('#ffd34d');
+  // ── 캐릭터: 둥글둥글한 눈싸움 꼬마 (툰 셰이딩 + 외곽선) ──
+  const grad = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const toonCache = new Map();
+  const toon = (c) => { const k = c && c.isColor ? '#' + c.getHexString() : String(c); if (!toonCache.has(k)) toonCache.set(k, new THREE.MeshToonMaterial({ color: c, gradientMap: grad })); return toonCache.get(k); };
+  const inkMat = new THREE.MeshBasicMaterial({ color: 0x24354a, side: THREE.BackSide });
+  const G = {
+    head: new THREE.SphereGeometry(0.5, 20, 16),
+    body: new THREE.CapsuleGeometry(0.44, 0.42, 6, 16),
+    quilt: new THREE.TorusGeometry(0.45, 0.045, 6, 24),
+    leg: new THREE.CapsuleGeometry(0.16, 0.3, 4, 10),
+    boot: new THREE.SphereGeometry(0.2, 12, 10),
+    arm: new THREE.CapsuleGeometry(0.13, 0.38, 4, 10),
+    mitt: new THREE.SphereGeometry(0.16, 12, 10),
+    hat: new THREE.SphereGeometry(0.53, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    cuff: new THREE.TorusGeometry(0.5, 0.09, 8, 24),
+    pom: new THREE.SphereGeometry(0.15, 12, 10),
+    scarf: new THREE.TorusGeometry(0.3, 0.11, 8, 20),
+    tail: new THREE.CapsuleGeometry(0.09, 0.32, 4, 8),
+    eye: new THREE.SphereGeometry(0.075, 10, 8),
+    shine: new THREE.SphereGeometry(0.025, 6, 6),
+    cheek: new THREE.SphereGeometry(0.07, 10, 8),
+    smile: new THREE.TorusGeometry(0.07, 0.018, 6, 12, Math.PI),
+  };
+  const ACCENT = { '#ff5a5f': '#ffd34d', '#3d8be0': '#ffd34d', '#3cc46b': '#ff5a5f', '#ffb51e': '#3d8be0', '#a66bf0': '#ffd34d', '#ff7fc0': '#3d8be0' };
+  const creamM = toon('#fff6e8'), skinM = toon('#ffd9b5'), pantsM = toon('#34445e'), bootM = toon('#6b4430');
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x24354a }), whiteM = new THREE.MeshBasicMaterial({ color: 0xffffff }), cheekM = new THREE.MeshBasicMaterial({ color: 0xff9aa2 });
+  // 메쉬 + 외곽선(뒤집은 껍데기)
+  function part(geo, mat, parent, ink = 0.045) {
+    const m = new THREE.Mesh(geo, mat); parent.add(m);
+    if (ink) { const o = new THREE.Mesh(geo, inkMat); o.scale.setScalar(1 + ink / 0.4); m.add(o); }
+    return m;
+  }
   function makeActor(p) {
-    const col = new THREE.Color(colOf(p));
-    const body = lam(col), hat = lam(col.clone().lerp(new THREE.Color('#ffffff'), 0.25));
-    const root = new THREE.Group(), model = new THREE.Group(); root.add(model);
+    const hex = colOf(p);
+    const coat = toon(hex), coatDark = toon(new THREE.Color(hex).multiplyScalar(0.8)), hatM = toon(new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.2));
+    const acc = toon(ACCENT[hex] || '#ffd34d');
+    const root = new THREE.Group(), model = new THREE.Group(), rig = new THREE.Group();
+    root.add(model); model.add(rig);
+    // 다리 + 장화
     const legL = new THREE.Group(), legR = new THREE.Group();
-    const lg = () => { const m = box(0.38, 0.8, 0.4, pantsMat); m.position.y = -0.4; return m; };
-    legL.add(lg()); legR.add(lg()); legL.position.set(-0.22, 0.8, 0); legR.position.set(0.22, 0.8, 0);
-    const torso = box(0.95, 0.9, 0.55, body); torso.position.y = 1.25;
-    const zip = box(0.06, 0.8, 0.02, hat); zip.position.set(0, 1.25, 0.28);
+    for (const [lg, sx] of [[legL, -1], [legR, 1]]) {
+      lg.position.set(0.19 * sx, 0.72, 0);
+      const l = part(G.leg, pantsM, lg); l.position.y = -0.26;
+      const bt = part(G.boot, bootM, lg); bt.position.set(0, -0.56, 0.06); bt.scale.set(1, 0.72, 1.3);
+      rig.add(lg);
+    }
+    // 몸통 (패딩)
+    const torso = new THREE.Group(); torso.position.y = 1.18; rig.add(torso);
+    const bd = part(G.body, coat, torso); bd.scale.set(1, 1, 0.88);
+    for (const y of [-0.2, 0.12]) { const q = new THREE.Mesh(G.quilt, coatDark); q.rotation.x = Math.PI / 2; q.position.y = y; q.scale.set(1.02, 0.9, 1); torso.add(q); }
+    const zip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.04), creamM); zip.position.set(0, 0, 0.4); torso.add(zip);
+    // 목도리
+    const scarf = part(G.scarf, acc, torso, 0.03); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.5;
+    const tail = new THREE.Group(); tail.position.set(0.16, 0.45, 0.24); torso.add(tail);
+    const tl = part(G.tail, acc, tail, 0.03); tl.position.y = -0.22;
+    // 팔 + 벙어리장갑
     const armL = new THREE.Group(), armR = new THREE.Group();
-    const am = () => { const m = box(0.3, 0.85, 0.32, body); m.position.y = -0.38; const h = box(0.26, 0.18, 0.28, skinMat); h.position.y = -0.86; const gg = new THREE.Group(); gg.add(m, h); return gg; };
-    armL.add(am()); armR.add(am()); armL.position.set(-0.64, 1.66, 0); armR.position.set(0.64, 1.66, 0);
-    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), snowMat); ball.position.y = -1.02; armR.add(ball);
-    const head = new THREE.Group(); head.position.y = 2.02;
-    const hb = box(0.62, 0.6, 0.6, skinMat);
-    const e1 = box(0.09, 0.12, 0.02, eyeMat), e2 = e1.clone(); e1.position.set(-0.14, 0.04, 0.31); e2.position.set(0.14, 0.04, 0.31);
-    const mouth = box(0.18, 0.04, 0.02, eyeMat); mouth.position.set(0, -0.14, 0.31);
-    const beanie = box(0.68, 0.26, 0.68, hat); beanie.position.y = 0.36;
-    const brim = box(0.7, 0.1, 0.7, body); brim.position.y = 0.24;
-    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), snowMat); pom.position.y = 0.56;
-    head.add(hb, e1, e2, mouth, beanie, brim, pom);
-    model.add(legL, legR, torso, zip, armL, armR, head);
+    for (const [am, sx] of [[armL, -1], [armR, 1]]) {
+      am.position.set(0.47 * sx, 1.52, 0);
+      const ar = part(G.arm, coat, am); ar.position.y = -0.25;
+      const mt = part(G.mitt, acc, am); mt.position.y = -0.55;
+      rig.add(am);
+    }
+    const ball = part(G.pom, snowMat, armR, 0.03); ball.position.set(0, -0.72, 0.06); ball.scale.setScalar(1.4);
+    // 머리
+    const head = new THREE.Group(); head.position.y = 2.08; rig.add(head);
+    part(G.head, skinM, head);
+    for (const sx of [-1, 1]) {
+      const e = new THREE.Mesh(G.eye, eyeM); e.position.set(0.17 * sx, 0.02, 0.45); e.scale.set(0.9, 1.25, 0.6); head.add(e);
+      const sh = new THREE.Mesh(G.shine, whiteM); sh.position.set(0.17 * sx + 0.025, 0.06, 0.5); head.add(sh);
+      const ck = new THREE.Mesh(G.cheek, cheekM); ck.position.set(0.3 * sx, -0.12, 0.38); ck.scale.set(1.2, 0.7, 0.4); head.add(ck);
+    }
+    const sm = new THREE.Mesh(G.smile, eyeM); sm.position.set(0, -0.13, 0.47); sm.rotation.z = Math.PI; head.add(sm);
+    // 비니
+    const hat = part(G.hat, hatM, head); hat.position.y = 0.06; hat.scale.set(1, 1.05, 1);
+    const cuff = part(G.cuff, creamM, head, 0.03); cuff.rotation.x = Math.PI / 2; cuff.position.y = 0.08;
+    const pom = part(G.pom, creamM, head, 0.03); pom.position.y = 0.66;
+    model.add(rig);
     const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; root.add(shadow);
     // 이름표
     const lc = document.createElement('canvas'); lc.width = 256; lc.height = 96;
     const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, depthTest: false, transparent: true }));
-    label.scale.set(2.4, 0.9, 1); label.position.y = 3.05; label.renderOrder = 10; root.add(label);
+    label.scale.set(2.4, 0.9, 1); label.position.y = 3.25; label.renderOrder = 10; root.add(label);
     const shield = new THREE.Mesh(shieldGeo, new THREE.MeshLambertMaterial({ color: 0x3cc46b, transparent: true, opacity: 0.28, depthWrite: false }));
-    shield.position.y = 1.2; shield.visible = false; root.add(shield);
-    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(starGeo, starMat); stars.add(st); } stars.position.y = 2.75; stars.visible = false; root.add(stars);
+    shield.position.y = 1.25; shield.scale.setScalar(1.08); shield.visible = false; root.add(shield);
+    const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(starGeo, starMat); stars.add(st); } stars.position.y = 2.95; stars.visible = false; root.add(stars);
     scene.add(root);
-    return { shield, stars, root, model, legL, legR, armL, armR, head, ball, label, lc, ltex, key: '', phase: 0, px: p.x, py: p.y, throwT: 0, fall: 0, c: colOf(p) };
+    return { shield, stars, root, model, rig, torso, tail, legL, legR, armL, armR, head, pom, ball, label, lc, ltex, key: '', phase: 0, px: p.x, py: p.y, throwT: 0, fall: 0, c: colOf(p), hp: p.hp, hitT: 0, lean: 0, side: 0, lastA: p.a };
   }
   function drawLabel(a, p, isMe) {
     const key = p.n + '|' + p.hp + '|' + p.al + '|' + isMe;
@@ -198,9 +255,10 @@ function tryInit() {
 
   // ── 1인칭 손 ──
   const fpHand = new THREE.Group();
-  const fpArm = box(0.1, 0.1, 0.4, lam('#ffffff')); fpArm.position.set(0, -0.02, 0.12);
+  const fpArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.32, 4, 10), new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad })); fpArm.rotation.x = Math.PI / 2; fpArm.position.set(0, -0.03, 0.14);
+  const fpMitt = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshToonMaterial({ color: 0xffd34d, gradientMap: grad })); fpMitt.position.set(0, -0.02, -0.06);
   const fpBall = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), snowMat); fpBall.position.set(0, 0.04, -0.1);
-  fpHand.add(fpArm, fpBall); camera.add(fpHand); scene.add(camera);
+  fpHand.add(fpArm, fpMitt, fpBall); camera.add(fpHand); scene.add(camera);
   fpHand.position.set(0.34, -0.3, -0.75);
   let fpColor = -1, fpThrow = 0;
 
@@ -260,19 +318,47 @@ function tryInit() {
         if (isMe) mine = p;
         drawLabel(a, p, isMe);
         a.root.position.set(p.x * SC, 0, p.y * SC);
-        a.model.rotation.y = Math.atan2(Math.cos(p.a), Math.sin(p.a));
-        const sp = Math.hypot(p.x - a.px, p.y - a.py) / Math.max(dt, 1e-3);
+        const mvx = p.x - a.px, mvy = p.y - a.py;
+        const sp = Math.hypot(mvx, mvy) / Math.max(dt, 1e-3);
         a.px = p.x; a.py = p.y;
         const moving = sp > 40 && p.al;
-        a.phase += dt * (moving ? 11 : 0); if (!moving) a.phase *= 0.85;
-        const sw = Math.sin(a.phase) * (moving ? 0.7 : 0);
-        a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw * 0.8;
+        a.phase += dt * (moving ? 12 : 0); if (!moving) a.phase *= 0.85;
+        const sw = Math.sin(a.phase) * (moving ? 0.75 : 0);
+        // 다리·팔 흔들기 (팔은 살짝 벌린 채로)
+        a.legL.rotation.x = sw; a.legR.rotation.x = -sw;
+        a.armL.rotation.x = -sw * 0.8; a.armL.rotation.z = -0.28;
         a.throwT = Math.max(0, a.throwT - dt);
-        a.armR.rotation.x = a.throwT > 0 ? -Math.PI * 0.9 * Math.sin((a.throwT / 0.25) * Math.PI) : sw * 0.8 - 0.25;
-        a.ball.visible = p.am > 0 && a.throwT <= 0.12;
+        if (a.throwT > 0) { const k = 1 - a.throwT / 0.3; a.armR.rotation.x = k < 0.35 ? lerp(0, 0.9, k / 0.35) : lerp(0.9, -2.3, Math.min(1, (k - 0.35) / 0.3)); a.armR.rotation.z = 0.15; }
+        else { a.armR.rotation.x = sw * 0.8 - 0.35; a.armR.rotation.z = 0.28; }
+        a.ball.visible = p.am > 0 && (a.throwT <= 0 || a.throwT > 0.18);
+        // 몸 기울기: 움직이는 방향으로 앞/옆
+        const fa = Math.atan2(Math.cos(p.a), Math.sin(p.a));
+        let fwd = 0, side = 0;
+        if (moving) { const mx = mvx / (sp * dt), my = mvy / (sp * dt); fwd = mx * Math.cos(p.a) + my * Math.sin(p.a); side = -mx * Math.sin(p.a) + my * Math.cos(p.a); }
+        const dashLean = p.ds ? 0.45 : 0;
+        a.lean = lerp(a.lean, fwd * 0.16 + dashLean, Math.min(1, dt * 10));
+        a.side = lerp(a.side, side * 0.12, Math.min(1, dt * 10));
+        a.rig.rotation.x = a.lean; a.rig.rotation.z = -a.side;
+        // 통통 튀기 + 숨쉬기
+        const bob = moving ? Math.abs(Math.sin(a.phase)) * 0.09 : 0;
+        const breathe = 1 + Math.sin(t * 2.4 + p.x) * 0.018;
+        // 맞으면 찌그러졌다 돌아오기
+        if (p.hp < a.hp) a.hitT = 0.3;
+        a.hp = p.hp;
+        a.hitT = Math.max(0, a.hitT - dt);
+        const sq = a.hitT > 0 ? Math.sin(a.hitT / 0.3 * Math.PI) * 0.22 : 0;
+        a.rig.scale.set(1 + sq * 0.6, breathe - sq, 1 + sq * 0.6);
+        a.rig.position.y = bob;
+        // 머리 살짝 흔들기 (기절이면 크게)
+        a.head.rotation.z = p.st ? Math.sin(t * 10) * 0.25 : Math.sin(a.phase * 0.5) * (moving ? 0.06 : 0);
+        a.pom.position.x = -a.side * 0.4; a.pom.position.z = -a.lean * 0.5 - bob * 0.5;
+        // 목도리 꼬리 펄럭
+        const turn = Math.atan2(Math.sin(p.a - a.lastA), Math.cos(p.a - a.lastA)); a.lastA = p.a;
+        a.tail.rotation.x = -0.25 - Math.min(1, sp / 400) * 0.9 + Math.sin(t * 9) * (moving ? 0.15 : 0.03);
+        a.tail.rotation.z = clampN(turn * 6, -0.6, 0.6);
+        a.model.rotation.y = fa;
         a.fall = lerp(a.fall, p.al ? 0 : 1, Math.min(1, dt * 8));
-        a.model.rotation.x = -a.fall * Math.PI / 2; a.model.position.y = a.fall * 0.3;
-        a.model.position.y += p.ds ? 0.15 : 0;
+        a.model.rotation.x = -a.fall * Math.PI / 2; a.model.position.y = a.fall * 0.45;
         a.label.visible = !(isMe && o.fp) && (p.al || a.fall < 0.9);
         a.model.visible = !(isMe && o.fp && p.al);
         a.shield.visible = !!p.sh && p.al && !(isMe && o.fp);
@@ -333,7 +419,7 @@ function tryInit() {
         camera.position.set(x, 1.95, z);
         camera.lookAt(x + fx * Math.cos(o.pitch), 1.95 - Math.sin(o.pitch), z + fz * Math.cos(o.pitch));
         fpHand.visible = true;
-        if (fpColor !== mine.c) { fpColor = mine.c; fpArm.material.color.set(COLORS[mine.c]); }
+        const fc = colOf(mine); if (fpColor !== fc) { fpColor = fc; fpArm.material.color.set(fc); fpMitt.material.color.set(ACCENT[fc] || '#ffd34d'); }
         fpBall.visible = mine.am > 0 && fpThrow <= 0.1;
         fpThrow = Math.max(0, fpThrow - dt);
         fpHand.position.set(0.34, -0.3 + (fpThrow > 0 ? 0.2 * Math.sin(fpThrow / 0.25 * Math.PI) : 0), -0.75 - (fpThrow > 0 ? 0.25 * Math.sin(fpThrow / 0.25 * Math.PI) : 0));
@@ -354,7 +440,8 @@ function tryInit() {
     renderer.render(scene, camera);
   }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function throwAnim(id, isMe) { const a = actors.get(id); if (a) a.throwT = 0.25; if (isMe) fpThrow = 0.25; }
+  function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function throwAnim(id, isMe) { const a = actors.get(id); if (a) a.throwT = 0.3; if (isMe) fpThrow = 0.25; }
   function setVisible(b) { renderer.domElement.style.display = b ? 'block' : 'none'; }
   return { render, burst, throwAnim, setVisible };
 }
