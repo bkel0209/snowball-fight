@@ -28,8 +28,9 @@
     <p id="title-msg" class="msg"></p>
     <details class="howto">
       <summary>조작법</summary>
-      <p><b>이동</b> WASD / 방향키 · <b>던지기</b> 마우스 클릭 · <b>대시</b> 스페이스<br>
-      폰/태블릿: 왼쪽 조이스틱, 오른쪽 버튼 (자동 조준)<br>
+      <p><b>이동</b> WASD / 방향키 · <b>던지기</b> 마우스 클릭 · <b>대시</b> 스페이스 · <b>시점 전환</b> V<br>
+      폰/태블릿: 왼쪽 조이스틱, 화면 드래그로 시점, 오른쪽 버튼<br>
+      3D가 느리면 주소 끝에 <b>?2d</b> 를 붙여 2D로<br>
       눈덩이 3번 맞으면 아웃. 라운드 3번 먼저 이기면 우승!</p>
     </details>
   </div>
@@ -66,9 +67,11 @@
   <div id="stick"><div id="knob"></div></div>
   <button id="t-dash">대시</button>
   <button id="t-fire">던지기</button>
+  <button id="t-view">시점</button>
 </div>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="game.js"></script>
+<script type="module" src="render3d.js"></script>
 </body>
 </html>

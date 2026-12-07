@@ -1,7 +1,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2b3a; }
 body { font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #24354a; user-select: none; -webkit-user-select: none; touch-action: none; }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#game3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 35, 55, .55); backdrop-filter: blur(3px); z-index: 10; padding: 16px; }
 .hidden { display: none !important; }
@@ -52,6 +53,7 @@ button.link { border: none; box-shadow: none; background: none; color: #8394a7; 
 #touch { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 #stick { position: absolute; left: 28px; bottom: 28px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.25); border: 3px solid rgba(36,53,74,.5); pointer-events: auto; }
 #knob { position: absolute; left: 45px; top: 45px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.85); border: 3px solid #24354a; }
-#t-fire, #t-dash { position: absolute; pointer-events: auto; border-radius: 50%; padding: 0; }
+#t-fire, #t-dash, #t-view { position: absolute; pointer-events: auto; border-radius: 50%; padding: 0; }
 #t-fire { right: 28px; bottom: 36px; width: 110px; height: 110px; background: #3d8be0; color: #fff; font-size: 22px; }
 #t-dash { right: 150px; bottom: 30px; width: 76px; height: 76px; background: #ffd34d; font-size: 17px; }
+#t-view { right: 40px; top: 70px; width: 64px; height: 64px; background: #fff; font-size: 16px; }
