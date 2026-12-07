@@ -86,6 +86,15 @@ let mode3d = false, camYaw = 0, camPitch = 0.12, firstPerson = localStorage.getI
 const SENS = 0.0026;
 function toggleView() { firstPerson = !firstPerson; localStorage.setItem('nn-fp', firstPerson ? '1' : '0'); }
 
+// ───────── 코인 (인형뽑기 가게에서 씀) ─────────
+let coinsNow = +(localStorage.getItem('nn-coins') ?? 15);
+function addCoins(n, why) {
+  coinsNow = +(localStorage.getItem('nn-coins') ?? 15) + n;
+  localStorage.setItem('nn-coins', coinsNow);
+  if ($('coin-n')) $('coin-n').textContent = coinsNow;
+  feed.push({ text: `+${n} 코인 · ${why}`, t: 3, coin: true });
+}
+
 // ───────── 화면 전환 ─────────
 function show(id) {
   ['screen-title', 'screen-lobby', 'screen-result'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
@@ -110,6 +119,9 @@ function hideScreens() { show(null); }
   $('btn-create').onclick = () => { if (readName()) createRoom(); };
   $('btn-join').onclick = () => { if (readName()) joinRoom($('code').value.trim().toUpperCase()); };
   $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-join').click(); });
+  $('coin-n').textContent = coinsNow;
+  $('btn-claw').onclick = () => { const w = $('warp'); w.className = 'warp out'; setTimeout(() => location.href = 'claw.html', 520); };
+  setTimeout(() => $('warp').className = 'warp', 700);
   $('btn-leave').onclick = () => location.href = location.pathname;
   $('btn-copy').onclick = () => {
     const url = location.origin + location.pathname + '?room=' + roomCode;
@@ -880,6 +892,7 @@ function processEvents(v) {
     else if (e.k === 'out') {
       burst(e.x, e.y, 30, '#ffffff', 260); sfx('out'); if (e.v === me.id) shake = 16;
       feed.push({ text: `${e.an} ➜ ${e.vn} 아웃!`, t: 4 });
+      if (e.a === me.id && e.v !== me.id) addCoins(1, '아웃시킴');
     } else if (e.k === 'join') feed.push({ text: `${e.n} 들어옴`, t: 3 });
     else if (e.k === 'left') feed.push({ text: `${e.n} 나감`, t: 3 });
     else if (e.k === 'round') { banner = null; }
@@ -891,6 +904,8 @@ function processEvents(v) {
     else if (e.k === 'go') { banner = { text: '시작!', t: 0.8 }; sfx('go'); }
     else if (e.k === 'rend') {
       const w = v.pl.find((p) => p.i === e.w);
+      const myP = v.pl.find((p) => p.i === me.id);
+      if (myP) { const iWon = e.w === me.id || (e.team >= 0 && myP.tm === e.team); addCoins(iWon ? 3 : 1, iWon ? '라운드 승리' : '라운드 참가'); }
       if (e.team >= 0) banner = { text: `${TEAM_NAMES[e.team]} 승리!`, t: 3, col: TEAM_COLORS[e.team] };
       else banner = { text: w ? `${w.n} 라운드 승리!` : (e.timeout ? '시간 끝! 무승부' : '무승부'), t: 3, col: w ? COLORS[w.c] : '#24354a' };
     }

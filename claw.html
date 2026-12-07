@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>인형뽑기 가게 · 운동장 눈싸움</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="claw.css?v=5">
+</head>
+<body class="claw-page">
+<div id="topbar">
+  <div class="coin-pill"><span class="coin-ic"></span><b id="coins">0</b></div>
+  <div class="top-btns">
+    <button id="btn-dex" class="small">도감</button>
+    <button id="btn-home" class="small">운동장으로</button>
+  </div>
+</div>
+
+<!-- 기계 고르기 -->
+<div id="select-ui">
+  <button id="prev" class="arrow">◀</button>
+  <div class="mcard">
+    <div id="m-name" class="m-name">-</div>
+    <div id="m-sub" class="m-sub">-</div>
+    <div id="m-prog" class="m-prog">-</div>
+    <button id="btn-play" class="big">뽑기 시작 · 1코인</button>
+  </div>
+  <button id="next" class="arrow">▶</button>
+</div>
+
+<!-- 뽑는 중 -->
+<div id="play-ui" class="hidden">
+  <div id="timer" class="timer">20</div>
+  <div class="hint" id="play-hint">←↑↓→ / WASD 로 움직이고 <b>스페이스</b> 또는 <b>J</b> 로 내려!</div>
+  <div id="pad">
+    <button data-d="up" class="pad up">▲</button>
+    <button data-d="left" class="pad left">◀</button>
+    <button data-d="right" class="pad right">▶</button>
+    <button data-d="down" class="pad down">▼</button>
+  </div>
+  <button id="btn-drop" class="drop">내려!</button>
+  <button id="btn-quit" class="link quit">그만하기</button>
+</div>
+
+<!-- 획득 -->
+<div id="prize" class="screen hidden">
+  <div class="panel prize-panel">
+    <div id="pz-rar" class="rar">레어</div>
+    <img id="pz-img" class="pz-img" alt="">
+    <h2 id="pz-name">-</h2>
+    <p id="pz-desc" class="sub">-</p>
+    <button id="pz-again" class="big">한 번 더 · 1코인</button>
+    <button id="pz-close" class="link">다른 기계 보기</button>
+  </div>
+</div>
+
+<!-- 도감 -->
+<div id="dex" class="screen hidden">
+  <div class="panel dex-panel">
+    <h2>인형 도감</h2>
+    <div id="dex-tabs" class="dex-tabs"></div>
+    <div id="dex-grid" class="dex-grid"></div>
+    <p id="dex-prog" class="sub"></p>
+    <button id="dex-close" class="big">닫기</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<div id="warp" class="warp in"></div>
+<script type="module" src="claw.js?v=5"></script>
+</body>
+</html>

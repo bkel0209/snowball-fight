@@ -57,3 +57,6 @@ button.link { border: none; box-shadow: none; background: none; color: #8394a7; 
 #t-fire { right: 28px; bottom: 36px; width: 110px; height: 110px; background: #3d8be0; color: #fff; font-size: 22px; }
 #t-dash { right: 150px; bottom: 30px; width: 76px; height: 76px; background: #ffd34d; font-size: 17px; }
 #t-view { right: 40px; top: 70px; width: 64px; height: 64px; background: #fff; font-size: 16px; }
+.claw-btn { background: #ff8fb3 !important; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px !important; }
+.coin-mini { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #24354a; border-radius: 999px; padding: 1px 10px 1px 3px; font-size: 17px; border: 2px solid #24354a; }
+.coin-mini .coin-ic { width: 18px; height: 18px; }
