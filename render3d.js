@@ -259,7 +259,7 @@ function tryInit() {
   const fpMitt = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshToonMaterial({ color: 0xffd34d, gradientMap: grad })); fpMitt.position.set(0, -0.02, -0.06);
   const fpBall = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), snowMat); fpBall.position.set(0, 0.04, -0.1);
   fpHand.add(fpArm, fpMitt, fpBall); camera.add(fpHand); scene.add(camera);
-  fpHand.position.set(0.34, -0.3, -0.75);
+  fpHand.position.set(0.32, -0.3, -0.95);
   let fpColor = -1, fpThrow = 0;
 
   // ── 왕관 ──
@@ -422,7 +422,7 @@ function tryInit() {
         const fc = colOf(mine); if (fpColor !== fc) { fpColor = fc; fpArm.material.color.set(fc); fpMitt.material.color.set(ACCENT[fc] || '#ffd34d'); }
         fpBall.visible = mine.am > 0 && fpThrow <= 0.1;
         fpThrow = Math.max(0, fpThrow - dt);
-        fpHand.position.set(0.34, -0.3 + (fpThrow > 0 ? 0.2 * Math.sin(fpThrow / 0.25 * Math.PI) : 0), -0.75 - (fpThrow > 0 ? 0.25 * Math.sin(fpThrow / 0.25 * Math.PI) : 0));
+        fpHand.position.set(0.32, -0.3 + (fpThrow > 0 ? 0.2 * Math.sin(fpThrow / 0.25 * Math.PI) : 0), -0.95 - (fpThrow > 0 ? 0.25 * Math.sin(fpThrow / 0.25 * Math.PI) : 0));
       } else {
         const d = 6.2, p = o.pitch + 0.32, sh = 1.1; // 어깨 너머 시점
         const rx = -fz * sh, rz = fx * sh;

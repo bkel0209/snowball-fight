@@ -703,11 +703,24 @@ window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   keys.add(e.code);
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.dashN++; }
+  if ((e.code === 'KeyK' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) input.dashN++;
   if (e.code === 'KeyV' && !e.repeat) toggleView();
+  // 키보드로 던지기 (터치패드는 타자 치는 중 탭이 막혀서)
+  if ((e.code === 'KeyJ' || e.code === 'KeyF' || e.code === 'Enter') && !e.repeat) { keyFire = true; keyAimT = 0.4; }
+  if (e.code.startsWith('Arrow') && inGame()) e.preventDefault();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
+let keyFire = false, keyAimT = 0;
 const cv = $('game'), ctx = cv.getContext('2d');
+// 두 손가락 스와이프(휠)로 시점 돌리기
+cv.addEventListener('wheel', (e) => {
+  if (!mode3d || !inGame()) return;
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 16 : 1;
+  camYaw += e.deltaX * k * 0.0045;
+  camPitch = clamp(camPitch + e.deltaY * k * 0.003, -0.6, 0.7);
+}, { passive: false });
 let view_ = { s: 1, ox: 0, oy: 0 };
 function toWorld(cx, cy) { return { x: (cx - view_.ox) / view_.s, y: (cy - view_.oy) / view_.s }; }
 function inGame() { const v = view(); return v && (v.ph === 'play' || v.ph === 'count' || v.ph === 'rend'); }
@@ -763,8 +776,11 @@ window.addEventListener('touchstart', () => { if (!touchMode) { touchMode = true
 let autoFireT = 0;
 function updateInput(dt) {
   let mx = 0, my = 0;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) mx--;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) mx++;
+  // 3D에서 ←→ / Q·E 는 방향 돌리기, 2D에서 ←→ 는 이동
+  const turn = (keys.has('ArrowRight') || keys.has('KeyE') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyQ') ? 1 : 0);
+  if (mode3d && turn) camYaw += turn * 2.6 * dt;
+  if (keys.has('KeyA') || (!mode3d && keys.has('ArrowLeft'))) mx--;
+  if (keys.has('KeyD') || (!mode3d && keys.has('ArrowRight'))) mx++;
   if (keys.has('KeyW') || keys.has('ArrowUp')) my--;
   if (keys.has('KeyS') || keys.has('ArrowDown')) my++;
   if (Math.abs(stickVec.x) + Math.abs(stickVec.y) > 0.15) { mx = stickVec.x; my = stickVec.y; }
@@ -776,9 +792,10 @@ function updateInput(dt) {
     const fx = Math.cos(camYaw), fz = Math.sin(camYaw);
     input.mx = fx * -my + -fz * mx; input.my = fz * -my + fx * mx;
     input.ang = camYaw;
-    // 터치: 화면 가운데 근처 상대에게 살짝 자동 조준
-    if (touchMode && !hasMouse && mine) {
-      let best = 0.3, tg = null;
+    // 터치·키보드 던지기: 화면 가운데 근처 상대에게 살짝 자동 조준
+    keyAimT = Math.max(0, keyAimT - dt);
+    if (((touchMode && !hasMouse) || keyAimT > 0 || !locked) && mine) {
+      let best = keyAimT > 0 || !locked ? 0.4 : 0.3, tg = null;
       for (const p of v.pl) {
         if (p.i === me.id || !p.al || (p.tm >= 0 && p.tm === mine.tm)) continue;
         let d = Math.atan2(p.y - mine.y, p.x - mine.x) - camYaw;
@@ -790,7 +807,8 @@ function updateInput(dt) {
   } else {
   input.mx = mx; input.my = my;
   if (mine) {
-    if (touchMode && !hasMouse) {
+    keyAimT = Math.max(0, keyAimT - dt);
+    if ((touchMode && !hasMouse) || keyAimT > 0) {
       // 자동 조준: 가장 가까운 상대
       let best = 1e9, tg = null;
       for (const p of v.pl) { if (p.i === me.id || !p.al || (p.tm >= 0 && p.tm === mine.tm)) continue; const d = Math.hypot(p.x - mine.x, p.y - mine.y); if (d < best) { best = d; tg = p; } }
@@ -799,8 +817,11 @@ function updateInput(dt) {
     } else input.ang = Math.atan2(mouseW.y - mine.y, mouseW.x - mine.x);
   }
   }
+  if (keyFire) { keyFire = false; input.fireN++; autoFireT = FIRE_CD + 0.02; }
+  const keyHold = keys.has('KeyJ') || keys.has('KeyF');
+  if (keyHold) keyAimT = Math.max(keyAimT, 0.1);
   // 누르고 있으면 연사
-  if (holdFire) { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = FIRE_CD + 0.02; input.fireN++; } } else autoFireT = FIRE_CD;
+  if (holdFire || keyHold) { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = FIRE_CD + 0.02; input.fireN++; } } else autoFireT = FIRE_CD;
 }
 
 // ───────── 보기(렌더용 상태) ─────────
@@ -1099,9 +1120,11 @@ function drawHUD(g, v, t, hw = W, top = TOP) {
     g.fillStyle = 'rgba(36,53,74,.6)'; g.font = '15px Jua, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom';
     if (!touchMode) g.fillText('V: ' + (firstPerson ? '3인칭으로' : '1인칭으로'), hw - 14, H - 10);
     if (!locked && !touchMode) {
-      g.fillStyle = 'rgba(36,53,74,.85)'; roundRect(g, hw / 2 - 170, H / 2 + 40, 340, 46, 14); g.fill();
+      g.fillStyle = 'rgba(36,53,74,.85)'; roundRect(g, hw / 2 - 290, H / 2 + 40, 580, 70, 14); g.fill();
       g.fillStyle = '#fff'; g.font = '22px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('화면을 클릭하면 마우스로 조작', hw / 2, H / 2 + 63);
+      g.fillText('클릭하면 마우스·터치패드로 시점 조작', hw / 2, H / 2 + 60);
+      g.font = '17px Jua, sans-serif'; g.fillStyle = '#ffd34d';
+      g.fillText('키보드만: ←→ 돌기 · J 던지기 · K 대시 · 두 손가락 스와이프로도 돌기', hw / 2, H / 2 + 89);
     }
   }
   // 카운트다운 / 배너
