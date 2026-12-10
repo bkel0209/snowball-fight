@@ -60,3 +60,5 @@ button.link { border: none; box-shadow: none; background: none; color: #8394a7; 
 .claw-btn { background: #ff8fb3 !important; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px !important; }
 .coin-mini { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #24354a; border-radius: 999px; padding: 1px 10px 1px 3px; font-size: 17px; border: 2px solid #24354a; }
 .coin-mini .coin-ic { width: 18px; height: 18px; }
+
+.race-btn { background: #5ac8fa !important; color: #fff; margin-top: 10px !important; }

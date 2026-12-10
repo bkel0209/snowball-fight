@@ -120,6 +120,7 @@ function hideScreens() { show(null); }
   $('btn-join').onclick = () => { if (readName()) joinRoom($('code').value.trim().toUpperCase()); };
   $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-join').click(); });
   $('coin-n').textContent = coinsNow;
+  $('btn-race').onclick = () => { const w = $('warp'); w.className = 'warp out'; setTimeout(() => location.href = 'race.html', 520); };
   $('btn-claw').onclick = () => { const w = $('warp'); w.className = 'warp out'; setTimeout(() => location.href = 'claw.html', 520); };
   setTimeout(() => $('warp').className = 'warp', 700);
   $('btn-leave').onclick = () => location.href = location.pathname;
