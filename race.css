@@ -29,3 +29,8 @@ body.race-page { background: #bfe0ff; }
 .rt-brake { right: 160px; bottom: 34px; width: 96px; height: 70px; border-radius: 18px; font-size: 18px; padding: 0; background: rgba(255,255,255,.85); }
 .rt-brake.on { background: #ffd34d; }
 @media (max-width: 640px) { .h-place { font-size: 46px; } #minimap { width: 120px; height: 120px; } .h-big { font-size: 80px; } }
+
+#speedfx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+#boostglow { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s; box-shadow: inset 0 0 120px 30px rgba(90, 200, 250, .75); }
+body.boosting #boostglow { opacity: 1; animation: glowpulse .3s ease-in-out infinite alternate; }
+@keyframes glowpulse { from { box-shadow: inset 0 0 110px 26px rgba(90, 200, 250, .6); } to { box-shadow: inset 0 0 150px 40px rgba(160, 230, 255, .85); } }
